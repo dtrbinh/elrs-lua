@@ -72,7 +72,7 @@ build:
 	mkdir -p $(STAGE_DIR)
 	cp -r $(SRC_DIR)/SCRIPTS $(SRC_DIR)/WIDGETS $(STAGE_DIR)/
 	rm -rf $(STAGE_DIR)/SCRIPTS/CRSFSimulator
-	rm -f $(STAGE_DIR)/SCRIPTS/TOOLS/ExpressLRSBind/history.txt $(STAGE_DIR)/WIDGETS/ELRSVTXAdmin/presets.txt
+	rm -f $(STAGE_DIR)/SCRIPTS/TOOLS/ExpressLRSBind/history.txt $(STAGE_DIR)/SCRIPTS/ELRS/vtx/presets.txt $(STAGE_DIR)/SCRIPTS/ELRS/theme.txt
 	find $(STAGE_DIR) -name '*.luac' -delete
 	printf 'return "%s"\n' '$(VERSION)' > $(STAGE_DIR)/SCRIPTS/ELRS/version.lua
 	find $(STAGE_DIR) -name '*.lua' | while read -r f; do $(LUAC) -s -o "$${f}c" "$$f" || exit 1; done

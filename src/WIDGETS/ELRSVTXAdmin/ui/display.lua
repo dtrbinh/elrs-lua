@@ -4,7 +4,7 @@
 -- (VTXAdmin, PresetsStorage); returns VTXDisplay, WidgetLayout.         --
 ---------------------------------------------------------------------------
 
-local VTXAdmin, PresetsStorage = ...
+local VTXAdmin, PresetsStorage, Theme = ...
 
 -- ============================================================================
 -- WidgetLayout: minimized zone container builders
@@ -12,59 +12,49 @@ local VTXAdmin, PresetsStorage = ...
 
 local WidgetLayout = {}
 
+-- Horizontally clear of the rounded corners
+local ZONE_PAD = {
+  left = lvgl.PAD_LARGE,
+  right = lvgl.PAD_LARGE,
+  top = lvgl.PAD_SMALL,
+  bottom = lvgl.PAD_SMALL,
+}
+
 --- pad overrides borderPad; a table trims vertical padding only.
 function WidgetLayout.column(w, h, opa, children, pad)
-  lvgl.build({
-    {
-      type = lvgl.RECTANGLE,
-      x = 0,
-      y = 0,
-      w = w,
-      h = h,
-      color = COLOR_THEME_PRIMARY2,
-      opacity = opa,
-      filled = true,
-    },
-    {
-      type = lvgl.BOX,
-      x = 0,
-      y = 0,
-      w = w,
-      h = h,
-      align = LEFT,
-      flexFlow = lvgl.FLOW_COLUMN,
-      flexPad = 0,
-      borderPad = pad or lvgl.PAD_SMALL,
-      children = children,
-    },
-  })
+  local root = {}
+  Theme.panel(root, 0, 0, w, h, opa)
+  root[#root + 1] = {
+    type = lvgl.BOX,
+    x = 0,
+    y = 0,
+    w = w,
+    h = h,
+    align = LEFT,
+    flexFlow = lvgl.FLOW_COLUMN,
+    flexPad = 0,
+    borderPad = pad or ZONE_PAD,
+    children = children,
+  }
+  lvgl.build(root)
 end
 
 function WidgetLayout.row(w, h, opa, children)
-  lvgl.build({
-    {
-      type = lvgl.RECTANGLE,
-      x = 0,
-      y = 0,
-      w = w,
-      h = h,
-      color = COLOR_THEME_PRIMARY2,
-      opacity = opa,
-      filled = true,
-    },
-    {
-      type = lvgl.BOX,
-      x = 0,
-      y = 0,
-      w = w,
-      h = h,
-      align = LEFT + VCENTER,
-      flexFlow = lvgl.FLOW_ROW,
-      flexPad = lvgl.PAD_TINY,
-      borderPad = lvgl.PAD_SMALL,
-      children = children,
-    },
-  })
+  local root = {}
+  Theme.panel(root, 0, 0, w, h, opa)
+  root[#root + 1] = {
+    type = lvgl.BOX,
+    x = 0,
+    y = 0,
+    w = w,
+    h = h,
+    align = LEFT + VCENTER,
+    flexFlow = lvgl.FLOW_ROW,
+    flexPad = lvgl.PAD_TINY,
+    borderPad = ZONE_PAD,
+    children = children,
+  }
+  lvgl.build(root)
 end
 
 -- ============================================================================
@@ -103,17 +93,17 @@ end
 
 function VTXDisplay.statusColor()
   if not VTXAdmin.hasModule() then
-    return RED
+    return Theme.WARNING
   end
-  return COLOR_THEME_SECONDARY1
+  return Theme.SECONDARY1
 end
 
---- Accent colour; red when pit mode is confirmed on.
+--- Accent colour; warning when pit mode is confirmed on.
 function VTXDisplay.heroColor()
   if VTXAdmin.state.pitmode then
-    return RED
+    return Theme.WARNING
   end
-  return COLOR_THEME_SECONDARY1
+  return Theme.SECONDARY1
 end
 
 --- "" without power: ExpressLRS hides pit mode then.
@@ -131,7 +121,7 @@ function VTXDisplay.pitHeaderText()
 end
 
 function VTXDisplay.pitHeaderColor()
-  return VTXAdmin.state.pitmode and RED or COLOR_THEME_SECONDARY1
+  return VTXAdmin.state.pitmode and Theme.WARNING or Theme.SUB
 end
 
 --- e.g. "P2"; "" without power.
@@ -152,7 +142,7 @@ end
 
 --- Name left, pit state right. A plain box: a right-aligned label needs a width.
 function VTXDisplay.buildHeader(w)
-  local cw = w - 2 * lvgl.PAD_SMALL
+  local cw = w - 2 * lvgl.PAD_LARGE
   return {
     type = lvgl.BOX,
     w = cw,
@@ -162,7 +152,7 @@ function VTXDisplay.buildHeader(w)
         x = 0,
         y = 0,
         font = SMLSIZE,
-        color = COLOR_THEME_SECONDARY1,
+        color = Theme.SUB,
         text = "VTX Admin",
       },
       {
@@ -218,7 +208,7 @@ function VTXDisplay.buildHero(font)
         x = (lcd.sizeText("R8", font)) + lvgl.PAD_MEDIUM,
         y = drop,
         font = SMLSIZE,
-        color = COLOR_THEME_SECONDARY1,
+        color = Theme.SUB,
         text = VTXDisplay.powerLong,
       },
     },
@@ -262,7 +252,7 @@ function VTXDisplay.buildCells(spec)
       filled = true,
       rounded = spec.rounded,
       color = function()
-        return isActive(idx) and COLOR_THEME_FOCUS or COLOR_THEME_DISABLED
+        return isActive(idx) and Theme.SECONDARY1 or Theme.OFF
       end,
       -- Background-only opacity; labels keep full weight
       opacity = function()
@@ -275,7 +265,7 @@ function VTXDisplay.buildCells(spec)
           align = CENTER + VCENTER,
           font = font,
           color = function()
-            return isActive(idx) and COLOR_THEME_PRIMARY2 or COLOR_THEME_SECONDARY1
+            return isActive(idx) and Theme.PRIMARY2 or Theme.SECONDARY1
           end,
           text = function()
             return cellText(idx)
@@ -302,7 +292,7 @@ function VTXDisplay.buildHeadline(w, font, extras)
       type = lvgl.LABEL,
       align = LEFT,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = "VTX Admin",
     },
     {
@@ -317,7 +307,7 @@ function VTXDisplay.buildHeadline(w, font, extras)
       type = lvgl.LABEL,
       align = LEFT,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = VTXDisplay.powerShort,
       visible = VTXDisplay.showChannel,
     },

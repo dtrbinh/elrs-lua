@@ -1,4 +1,5 @@
 *.luac
+src/SCRIPTS/ELRS/theme.txt
 src/SCRIPTS/ELRS/vtx/presets.txt
 src/SCRIPTS/TOOLS/ExpressLRSBind/history.txt
 bin/

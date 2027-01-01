@@ -16,6 +16,8 @@ The main tool (`ExpressLRS`) lets you configure your ExpressLRS transmitter and 
 
 <img src="screenshots/tool_main.png" width="480" alt="ExpressLRS Configuration Tool">
 
+On color screens, **Appearance** at the end of the main page picks one of 10 themes, or *Default* to follow the radio's own theme, and an accent color. The choice also applies to the bind tool and the widgets.
+
 ## ExpressLRS Bind Phrase Manager
 
 The bind tool (`ExpressLRS Bind`) provides a quick access Bind button, as well as the ability to enter a new bindphrase on a receiver or transmitter, and works with both GUI and B&W screens. The bindphrase supports entering a UID directly and a history is maintained for quick swapping. Setting the phrase over MSP requires **ExpressLRS 4.1+** on the target device.

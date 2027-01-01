@@ -3,7 +3,7 @@
 -- Built on entry only; values refresh via callbacks.                    --
 ---------------------------------------------------------------------------
 
-local Telemetry, Display = ...
+local Telemetry, Display, Theme = ...
 
 local FullScreenUI = {}
 
@@ -23,44 +23,23 @@ local function whenConnected(fn)
   end
 end
 
-local function createDisplayRow(container, label, valueFn, colorFn)
-  container:rectangle({
+local ROW_H = math.floor(25 * lvgl.LCD_SCALE)
+
+local function createDisplayRow(card, label, valueFn, colorFn)
+  local y = Theme.centerY(ROW_H)
+  card:box({
     w = lvgl.PERCENT_SIZE + 100,
-    thickness = 0,
-    flexFlow = lvgl.FLOW_ROW,
-    flexPad = 0,
+    h = ROW_H,
     children = {
+      { type = lvgl.LABEL, y = y, text = label, color = COLOR_THEME_PRIMARY1, w = lvgl.PERCENT_SIZE + LABEL_PCT },
       {
         type = lvgl.LABEL,
-        text = label,
-        color = COLOR_THEME_PRIMARY1,
-        w = lvgl.PERCENT_SIZE + LABEL_PCT,
-        y = lvgl.PAD_SMALL,
-      },
-      {
-        type = lvgl.LABEL,
+        x = lvgl.PERCENT_SIZE + LABEL_PCT,
+        y = y,
         text = valueFn,
         color = colorFn or COLOR_THEME_SECONDARY1,
         w = lvgl.PERCENT_SIZE + (100 - LABEL_PCT),
-        y = lvgl.PAD_SMALL,
       },
-    },
-  })
-end
-
-local function createSectionHeader(container, title)
-  container:build({
-    {
-      type = lvgl.RECTANGLE,
-      w = lvgl.PERCENT_SIZE + 100,
-      h = lvgl.PAD_SMALL,
-      thickness = 0,
-    },
-    {
-      type = lvgl.LABEL,
-      font = BOLD,
-      color = COLOR_THEME_PRIMARY1,
-      text = title,
     },
   })
 end
@@ -78,44 +57,30 @@ function FullScreenUI.build()
 
   -- Rebuilt on re-entry, so checking once is enough.
   if not Telemetry.hasModule() then
-    local Dialogs = loadScript("/SCRIPTS/ELRS/ui/lvgl/dialogs.lua")()
-    local heading = { type = lvgl.LABEL, text = "No module found. Check Model Setup:", color = COLOR_THEME_PRIMARY1 }
-    local rows = Dialogs.noModuleChecklist(COLOR_THEME_DISABLED)
-    table.insert(rows, 1, heading)
-    pg:rectangle({
-      w = lvgl.PERCENT_SIZE + 100,
-      thickness = 0,
-      flexFlow = lvgl.FLOW_COLUMN,
-      flexPad = lvgl.PAD_MEDIUM,
-      children = rows,
-    })
+    Theme.noModulePage(pg)
     return
   end
 
-  local fields = pg:rectangle({
-    w = lvgl.PERCENT_SIZE + 100,
-    thickness = 0,
-    flexFlow = lvgl.FLOW_COLUMN,
-  })
+  local column = Theme.column(pg)
 
-  fields:build({
+  column:build({
     {
       type = lvgl.LABEL,
       font = BOLD,
       color = COLOR_THEME_WARNING,
-      text = "Model Mismatch — RC commands not sent",
+      text = "Model Mismatch - RC commands not sent",
       visible = Display.isMismatch,
     },
   })
 
-  createSectionHeader(fields, "Link Status")
+  local card = Theme.section(column, "Link Status")
 
-  createDisplayRow(fields, "RF Mode", Display.rfModeText)
+  createDisplayRow(card, "RF Mode", Display.rfModeText)
 
-  createDisplayRow(fields, "Link Quality", Display.lqValueText)
+  createDisplayRow(card, "Link Quality", Display.lqValueText)
 
   createDisplayRow(
-    fields,
+    card,
     "RSSI",
     whenConnected(function()
       local rssi1 = Telemetry.link.rssi1
@@ -142,7 +107,7 @@ function FullScreenUI.build()
   )
 
   createDisplayRow(
-    fields,
+    card,
     "SNR",
     whenConnected(function()
       local rsnr = Telemetry.link.rsnr
@@ -157,7 +122,7 @@ function FullScreenUI.build()
   )
 
   createDisplayRow(
-    fields,
+    card,
     function()
       return Telemetry.isXband() and "Active Band" or "Active Antenna"
     end,
@@ -173,7 +138,7 @@ function FullScreenUI.build()
   )
 
   createDisplayRow(
-    fields,
+    card,
     "Sensitivity",
     whenConnected(function()
       local sens = Telemetry.link.sens
@@ -185,7 +150,7 @@ function FullScreenUI.build()
   )
 
   createDisplayRow(
-    fields,
+    card,
     "Link Margin",
     whenConnected(function()
       local db = Telemetry.marginDb()
@@ -197,10 +162,10 @@ function FullScreenUI.build()
     Display.detailColor
   )
 
-  createSectionHeader(fields, "Power")
+  card = Theme.section(column, "Power")
 
   createDisplayRow(
-    fields,
+    card,
     "TX Power",
     whenConnected(function()
       local tpwr = Telemetry.link.tpwr
@@ -211,11 +176,11 @@ function FullScreenUI.build()
     end)
   )
 
-  createSectionHeader(fields, "Flight Controller")
+  card = Theme.section(column, "Flight Controller")
 
-  createDisplayRow(fields, "Battery", Display.batteryTextVerbose)
+  createDisplayRow(card, "Battery", Display.batteryTextVerbose)
 
-  createDisplayRow(fields, "Current", function()
+  createDisplayRow(card, "Current", function()
     local curr = Telemetry.link.curr
     if curr == nil or curr <= 0 then
       return "--"
@@ -223,7 +188,7 @@ function FullScreenUI.build()
     return string.format("%.2f A", curr)
   end)
 
-  createDisplayRow(fields, "Flight Mode", function()
+  createDisplayRow(card, "Flight Mode", function()
     local fm = Telemetry.link.fm
     if fm == nil or fm == 0 then
       return "--"
@@ -231,10 +196,10 @@ function FullScreenUI.build()
     return tostring(fm)
   end)
 
-  createSectionHeader(fields, "GPS")
+  card = Theme.section(column, "GPS")
 
   createDisplayRow(
-    fields,
+    card,
     "Satellites",
     whenConnected(function()
       local sats = Telemetry.link.sats
@@ -246,7 +211,7 @@ function FullScreenUI.build()
   )
 
   createDisplayRow(
-    fields,
+    card,
     "Speed",
     whenConnected(function()
       local gspd = Telemetry.link.gspd
@@ -258,7 +223,7 @@ function FullScreenUI.build()
   )
 
   createDisplayRow(
-    fields,
+    card,
     "Altitude",
     whenConnected(function()
       local alt = Telemetry.link.alt
@@ -270,14 +235,14 @@ function FullScreenUI.build()
   )
 
   -- Last known position survives link loss.
-  createDisplayRow(fields, "Latitude", function()
+  createDisplayRow(card, "Latitude", function()
     if Telemetry.gps == nil then
       return "--"
     end
     return tostring(Telemetry.gps.lat)
   end)
 
-  createDisplayRow(fields, "Longitude", function()
+  createDisplayRow(card, "Longitude", function()
     if Telemetry.gps == nil then
       return "--"
     end

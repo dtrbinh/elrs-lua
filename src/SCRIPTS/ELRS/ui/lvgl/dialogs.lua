@@ -2,6 +2,8 @@
 -- Color LCD Dialogs                                                     --
 ---------------------------------------------------------------------------
 
+local Theme = ...
+
 local Dialogs = {}
 
 function Dialogs.showMessage(title, message)
@@ -31,7 +33,7 @@ local function buildDialog(title, lines, onClose)
       align = CENTER,
       flexFlow = lvgl.FLOW_ROW,
       children = {
-        {
+        Theme.primary({
           type = lvgl.BUTTON,
           w = lvgl.PERCENT_SIZE + 98,
           text = "Close",
@@ -41,7 +43,7 @@ local function buildDialog(title, lines, onClose)
               onClose()
             end
           end,
-        },
+        }),
       },
     },
   })

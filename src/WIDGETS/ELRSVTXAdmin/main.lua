@@ -52,7 +52,7 @@ return {
   background = background,
   update = update,
   options = {
-    { "Transparency", VALUE, 2, 0, 5 },
+    { "Transparency", VALUE, 0, 0, 5 },
   },
   useLvgl = true,
 }
