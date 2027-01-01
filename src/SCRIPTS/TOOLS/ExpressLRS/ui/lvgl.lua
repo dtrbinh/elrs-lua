@@ -462,7 +462,7 @@ local function anyShown(items)
 end
 
 local function fieldRow(card, field, visible)
-  return Theme.row(card, field.name, nil, visible or isShown(field), LABEL_PCT)
+  return Theme.row(card, field.name, nil, visible or isShown(field), field.labelPct or LABEL_PCT)
 end
 
 local function addUnit(box, field)
@@ -895,7 +895,7 @@ end
 
 local function buildRootExtras(parent)
   if session.isElrsTx then
-    UI.createInfoRow(Theme.card(parent), { name = "Lua script version", value = VERSION })
+    UI.createInfoRow(Theme.card(parent), { name = "Lua script version", value = VERSION, labelPct = 65 })
   end
   local tiles = {}
   if #session.devices > 1 and not Navigation.hasDeviceEntry() then
@@ -993,8 +993,8 @@ local function createThemeTile(row, item, width)
 end
 
 local function buildAppearance(parent)
-  local accents = Theme.row(Theme.card(parent), "Accent", nil, nil, 30)
-  local size = math.floor(30 * SCALE)
+  local accents = Theme.row(Theme.card(parent), "Accent", nil, nil, 24)
+  local size = math.min(math.floor(30 * SCALE), math.floor(LCD_W / 12)) -- six fit a 320 px screen
   for i = 0, #Theme.ACCENTS do
     local accent = i
     local box = accents:box({ w = size + 2 * OUTLINE, h = size + 2 * OUTLINE })
