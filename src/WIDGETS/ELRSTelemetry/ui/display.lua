@@ -3,7 +3,7 @@
 -- Zero-arg LVGL text/color callbacks: dot functions, not methods.       --
 ---------------------------------------------------------------------------
 
-local Telemetry = ...
+local Telemetry, Theme = ...
 
 local Display = {}
 
@@ -214,16 +214,13 @@ end
 
 function Display.heroColor()
   if Telemetry.isMismatch() then
-    return COLOR_THEME_WARNING
+    return Theme.WARNING
   end
-  return COLOR_THEME_PRIMARY1
+  return Theme.PRIMARY1
 end
 
--- Theme colours follow the user's theme; GREEN/RED literals are raw primaries.
-local HEALTH = { COLOR_THEME_EDIT, COLOR_THEME_ACTIVE, COLOR_THEME_WARNING }
-
--- ACTIVE yellow is unreadable as text on light themes.
-local HEALTH_TEXT = { COLOR_THEME_EDIT, ORANGE, COLOR_THEME_WARNING }
+-- EDIT, MID and WARNING read as green, amber and red in every theme
+local HEALTH = { "EDIT", "MID", "WARNING" }
 
 -- dB above sensitivity.
 local MARGIN_CRIT = 10
@@ -231,11 +228,7 @@ local MARGIN_WARN = 30
 
 --- level: 1 good, 2 warn, 3 critical.
 function Display.healthColor(level)
-  return HEALTH[level] or COLOR_THEME_DISABLED
-end
-
-function Display.healthTextColor(level)
-  return HEALTH_TEXT[level] or COLOR_THEME_DISABLED
+  return Theme[HEALTH[level]] or Theme.OFF
 end
 
 local LQ_GOOD = 90
@@ -274,7 +267,7 @@ function Display.lqBarColor()
 end
 
 function Display.lqTextColor()
-  return Display.healthTextColor(Display.lqLevel())
+  return Display.healthColor(Display.lqLevel())
 end
 
 function Display.headroomBarColor()
@@ -294,13 +287,13 @@ function Display.ledColor()
   local level = Telemetry.statusLevel()
   local STATUS = Telemetry.STATUS
   if level == STATUS.NO_MODULE then
-    return COLOR_THEME_DISABLED
+    return Theme.OFF
   end
   if level == STATUS.NO_TELEMETRY then
-    return lit(BLINK_SLOW) and COLOR_THEME_WARNING or COLOR_THEME_DISABLED
+    return lit(BLINK_SLOW) and Theme.WARNING or Theme.OFF
   end
   if level == STATUS.MISMATCH then
-    return lit(BLINK_FAST) and COLOR_THEME_WARNING or COLOR_THEME_DISABLED
+    return lit(BLINK_FAST) and Theme.WARNING or Theme.OFF
   end
   return Display.lqBarColor()
 end
@@ -309,12 +302,12 @@ end
 function Display.antColor(n)
   return function()
     if not Telemetry.isConnected() then
-      return COLOR_THEME_DISABLED
+      return Theme.OFF
     end
     if Telemetry.activeAnt() == n then
-      return COLOR_THEME_FOCUS -- not PRIMARY1: black on light themes
+      return Theme.FOCUS -- not PRIMARY1: black on light themes
     end
-    return COLOR_THEME_DISABLED
+    return Theme.OFF
   end
 end
 
@@ -322,13 +315,13 @@ end
 function Display.detailColor()
   local db = Telemetry.marginDb()
   if db == nil then
-    return COLOR_THEME_SECONDARY1
+    return Theme.SUB
   end
   local level = Display.marginLevel()
   if level == 1 then
-    return COLOR_THEME_SECONDARY1
+    return Theme.SUB
   end
-  return Display.healthTextColor(level)
+  return Display.healthColor(level)
 end
 
 return Display

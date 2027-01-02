@@ -33,6 +33,7 @@ libraries:
     path: SCRIPTS/ELRS
     exclude:
       - "**/presets.txt"
+      - theme.txt
 
   - name: CRSFSimulator
     path: SCRIPTS/CRSFSimulator

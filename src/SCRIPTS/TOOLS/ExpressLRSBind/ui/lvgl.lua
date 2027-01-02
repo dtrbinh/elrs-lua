@@ -8,7 +8,8 @@ local App = deps.App
 local crsf = deps.crsf
 local msp = deps.msp
 
-local Dialogs = loadScript("/SCRIPTS/ELRS/ui/lvgl/dialogs.lua")()
+local Theme = loadScript("/SCRIPTS/ELRS/ui/lvgl/theme.lua")()
+local Dialogs = loadScript("/SCRIPTS/ELRS/ui/lvgl/dialogs.lua")(Theme)
 
 local UI = {
   -- App.rev the page was built for
@@ -36,34 +37,23 @@ local function isRxSelectedDisconnected()
   return App.target == App.TARGET_RX and not crsf.hasTelemetry
 end
 
+local FULL_W = lvgl.PERCENT_SIZE + 100
 -- Narrow screens put the controls under their title
 local NARROW = LCD_W < 400
 
-local function settingRow(parent, title, children)
+local function settingRow(card, title, children)
   if NARROW then
-    parent:label({ text = title })
-    parent:box({
-      w = lvgl.PERCENT_SIZE + 100,
+    card:label({ text = title, color = COLOR_THEME_PRIMARY1 })
+    card:box({
+      w = FULL_W,
       flexFlow = lvgl.FLOW_ROW,
       flexPad = lvgl.PAD_MEDIUM,
       align = LEFT,
       children = children,
     })
-    return
+  else
+    Theme.row(card, title, children, nil, 24)
   end
-  parent:setting({
-    w = lvgl.PERCENT_SIZE + 100,
-    title = title,
-    children = {
-      {
-        type = lvgl.BOX,
-        x = 120 * lvgl.LCD_SCALE,
-        flexFlow = lvgl.FLOW_ROW,
-        flexPad = lvgl.PAD_MEDIUM,
-        children = children,
-      },
-    },
-  })
 end
 
 local function buildUi()
@@ -76,11 +66,14 @@ local function buildUi()
   })
 
   local col = pg:box({
-    w = lvgl.PERCENT_SIZE + 100,
+    w = FULL_W,
     flexFlow = lvgl.FLOW_COLUMN,
+    flexPad = lvgl.PAD_SMALL,
+    borderPad = lvgl.PAD_SMALL,
   })
+  local card = Theme.card(col)
 
-  settingRow(col, "Bind phrase", {
+  settingRow(card, "Bind phrase", {
     {
       type = lvgl.TEXT_EDIT,
       w = NARROW and lvgl.PERCENT_SIZE + 80 or 250 * lvgl.LCD_SCALE,
@@ -92,15 +85,15 @@ local function buildUi()
       end,
       active = App.isTargetReachableOrBoth,
     },
-    {
+    Theme.primary({
       type = lvgl.BUTTON,
       text = "Set",
       press = App.sendSet,
       active = isSetEnabled,
-    },
+    }),
   })
 
-  settingRow(col, "Target", {
+  settingRow(card, "Target", {
     {
       type = lvgl.CHOICE,
       title = "Select Target",
@@ -112,84 +105,75 @@ local function buildUi()
         App.target = n
       end,
     },
-    {
+    Theme.rounded({
       type = lvgl.BUTTON,
       text = "Request UID",
       press = App.startUidRequest,
       active = App.isTargetReachable,
-    },
-    {
+    }),
+    Theme.rounded({
       type = lvgl.BUTTON,
       text = "Unbind",
       press = App.sendUnbind,
       visible = isRxSelected,
       active = isRxSelectedConnected,
-    },
+    }),
   })
 
   -- Shares its slot with the history, never both visible
-  col:box({
-    w = lvgl.PERCENT_SIZE + 100,
-    flexFlow = NARROW and lvgl.FLOW_COLUMN or lvgl.FLOW_ROW,
-    flexPad = lvgl.PAD_MEDIUM,
-    align = LEFT,
-    visible = isRxSelectedDisconnected,
-    children = {
-      {
-        type = lvgl.LABEL,
-        w = NARROW and lvgl.PERCENT_SIZE + 100 or 4 + lvgl.LCD_SCALE * (120 + 250),
-        text = " No receiver connected.\n Use Bind to set bindphrase if RX in bind mode",
-      },
-      {
-        type = lvgl.BUTTON,
-        text = "Bind",
-        press = App.sendBind,
-      },
-    },
+  local disconnected = Theme.card(col, isRxSelectedDisconnected)
+  disconnected:label({ color = COLOR_THEME_PRIMARY1, text = "No receiver connected." })
+  disconnected:label({
+    w = FULL_W,
+    font = SMLSIZE,
+    color = Theme.SUB,
+    text = "Use Bind to set bindphrase if RX in bind mode",
+  })
+  disconnected:box({
+    w = FULL_W,
+    flexFlow = lvgl.FLOW_ROW,
+    borderPad = lvgl.PAD_OUTLINE,
+    children = { Theme.primary({ type = lvgl.BUTTON, w = FULL_W, text = "Bind", press = App.sendBind }) },
   })
 
-  local histSection = col:box({
-    w = lvgl.PERCENT_SIZE + 100,
-    flexFlow = lvgl.FLOW_COLUMN,
-    flexPad = 0,
-    visible = function()
-      return App.history.items[1] ~= nil and App.isTargetReachableOrBoth()
-    end,
-  })
-  histSection:label({
-    text = "Bind Phrase History",
-    w = lvgl.PERCENT_SIZE + 100,
-    align = CENTER,
-  })
+  local history = Theme.card(col, function()
+    return App.history.items[1] ~= nil and App.isTargetReachableOrBoth()
+  end)
+  history:label({ font = BOLD, color = COLOR_THEME_PRIMARY1, text = "Bind Phrase History" })
   for i = 1, App.history.MAX do
-    local row = histSection:box({
-      w = lvgl.PERCENT_SIZE + 100,
+    local row = history:box({
+      w = FULL_W,
       flexFlow = lvgl.FLOW_ROW,
-      flexPad = lvgl.PAD_SMALL,
+      flexPad = lvgl.PAD_MEDIUM,
+      borderPad = lvgl.PAD_OUTLINE,
+      align = LEFT,
       visible = function()
         return App.history.items[i] ~= nil
       end,
     })
-    row:button({
-      w = lvgl.PERCENT_SIZE + 80,
+    row:button(Theme.rounded({
+      w = lvgl.PERCENT_SIZE + 84,
       text = function()
         return App.history.items[i] or ""
       end,
       press = function()
         App.useHistory(i)
       end,
-    })
-    row:button({
+    }))
+    row:button(Theme.rounded({
+      w = lvgl.PERCENT_SIZE + 13,
       text = "X",
       textColor = COLOR_THEME_WARNING,
       press = function()
         App.removeHistory(i)
       end,
-    })
+    }))
   end
 end
 
-function UI.init() end
+function UI.init()
+  Theme.apply()
+end
 
 function UI.preCheck(_event)
   if deps.versionOk and App.checkCrsfModule() then

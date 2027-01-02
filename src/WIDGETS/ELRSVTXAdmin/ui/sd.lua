@@ -7,6 +7,7 @@ local ctx = ...
 local bgOpacity = ctx.bgOpacity
 local VTXDisplay = ctx.VTXDisplay
 local WidgetLayout = ctx.WidgetLayout
+local Theme = ctx.Theme
 
 local WidgetUI = {}
 
@@ -33,8 +34,6 @@ WidgetUI.fonts = {
   full = { hero = DBLSIZE, cells = STDSIZE, cellH = 26 },
 }
 
-local CELL_ROUNDED = 4
-
 local TopBarUI = loadScript("/WIDGETS/ELRSVTXAdmin/ui/topbar.lua")({
   VTXDisplay = VTXDisplay,
 })
@@ -55,8 +54,8 @@ local function cells(f, w, cellH)
   return VTXDisplay.buildCells({
     cellH = cellH or f.cellH,
     font = f.cells,
-    rounded = CELL_ROUNDED,
-    w = w - 2 * lvgl.PAD_SMALL,
+    rounded = math.min(Theme.radius, 5),
+    w = w - 2 * lvgl.PAD_LARGE,
   })
 end
 
@@ -80,8 +79,8 @@ function WidgetUI.buildSixth(w, h, opa)
         VTXDisplay.buildHeadline(w, f.status, { statusLabel() }),
         cellRow,
       }, {
-        left = lvgl.PAD_SMALL,
-        right = lvgl.PAD_SMALL,
+        left = lvgl.PAD_LARGE,
+        right = lvgl.PAD_LARGE,
         top = lvgl.PAD_TINY,
         -- Cells flush against the edge look clipped
         bottom = lvgl.PAD_SMALL,
@@ -96,7 +95,7 @@ function WidgetUI.buildSixth(w, h, opa)
       type = lvgl.LABEL,
       align = LEFT,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = "VTX Admin",
     }
   end
@@ -114,7 +113,7 @@ function WidgetUI.buildSixth(w, h, opa)
     type = lvgl.LABEL,
     align = LEFT,
     font = SMLSIZE,
-    color = COLOR_THEME_SECONDARY1,
+    color = Theme.SUB,
     text = VTXDisplay.powerShort,
     visible = VTXDisplay.showChannel,
   }
@@ -134,8 +133,8 @@ function WidgetUI.buildQuarter(w, h, opa)
   }
   rows[#rows + 1] = cells(f, w)
   WidgetLayout.column(w, h, opa, rows, {
-    left = lvgl.PAD_SMALL,
-    right = lvgl.PAD_SMALL,
+    left = lvgl.PAD_LARGE,
+    right = lvgl.PAD_LARGE,
     top = lvgl.PAD_SMALL,
     -- Cells flush against the edge look clipped
     bottom = lvgl.PAD_SMALL + lvgl.PAD_TINY,

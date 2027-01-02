@@ -6,12 +6,18 @@
 
 local zone, options, Telemetry = ...
 
+-- selene: allow(undefined_variable)
+if not _elrsThemeSingleton then
+  _elrsThemeSingleton = loadScript("/SCRIPTS/ELRS/ui/lvgl/theme.lua")()
+end
+local Theme = _elrsThemeSingleton
+
 -- ============================================================================
 -- Display components
 -- ============================================================================
 
-local Display = loadScript("/WIDGETS/ELRSTelemetry/ui/display.lua")(Telemetry)
-local Components = loadScript("/WIDGETS/ELRSTelemetry/ui/components.lua")(Display)
+local Display = loadScript("/WIDGETS/ELRSTelemetry/ui/display.lua")(Telemetry, Theme)
+local Components = loadScript("/WIDGETS/ELRSTelemetry/ui/components.lua")(Display, Theme)
 
 -- ============================================================================
 -- Screen detection and UI loading
@@ -34,7 +40,7 @@ end
 
 --- Convert Transparency option (0-5) to LVGL opacity (255-0).
 local function bgOpacity(opts)
-  local t = (opts and opts.Transparency) or 2
+  local t = (opts and opts.Transparency) or 0
   return math.max(0, 255 - 51 * t)
 end
 
@@ -61,8 +67,22 @@ function wgt.background()
   Telemetry.update()
 end
 
+local builtRev -- Theme.rev of the zone's layout
+
+local function buildZone()
+  builtRev = Theme.rev
+  WidgetUI.build(wgt.zone, wgt.options)
+end
+
 function wgt.refresh(_event, _touchState)
   wgt.background()
+  if not lvgl.isFullScreen() then
+    Theme.leaveFullScreen(wgt)
+    Theme.poll()
+    if builtRev ~= Theme.rev then
+      buildZone()
+    end
+  end
 end
 
 local FullScreenUI
@@ -70,8 +90,9 @@ local FullScreenUI
 -- Loaded lazily; only one widget can be full screen
 local function buildFullScreen()
   if not FullScreenUI then
-    FullScreenUI = loadScript("/WIDGETS/ELRSTelemetry/ui/fullscreen.lua")(Telemetry, Display)
+    FullScreenUI = loadScript("/WIDGETS/ELRSTelemetry/ui/fullscreen.lua")(Telemetry, Display, Theme)
   end
+  Theme.enterFullScreen(wgt)
   FullScreenUI.build()
 end
 
@@ -80,13 +101,14 @@ function wgt.update(newOptions)
   if lvgl.isFullScreen() then
     buildFullScreen()
   else
-    WidgetUI.build(wgt.zone, wgt.options)
+    Theme.leaveFullScreen(wgt)
+    buildZone()
   end
 end
 
 -- Label callbacks can fire before the first refresh()
 Telemetry.update()
 
-WidgetUI.build(wgt.zone, wgt.options)
+buildZone()
 
 return wgt

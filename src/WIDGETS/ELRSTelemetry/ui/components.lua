@@ -6,7 +6,7 @@
 -- hline has no thickness.                                               --
 ---------------------------------------------------------------------------
 
-local Display = ...
+local Display, Theme = ...
 
 local Components = {}
 
@@ -64,7 +64,7 @@ end
 function Components.frame(w, h, m)
   return {
     panel = { x = 0, y = 0, w = w, h = h },
-    inner = { x = m.pad, w = w - m.pad * 2 },
+    inner = { x = lvgl.PAD_LARGE, w = w - lvgl.PAD_LARGE * 2 }, -- clear of the rounded corners
     pad = m.pad,
     h = h,
   }
@@ -102,16 +102,7 @@ end
 --- Returns the container's child list.
 function Components.panel(dst, rect, spec)
   local children = {}
-  dst[#dst + 1] = {
-    type = lvgl.RECTANGLE,
-    x = rect.x,
-    y = rect.y,
-    w = rect.w,
-    h = rect.h,
-    color = COLOR_THEME_PRIMARY2,
-    opacity = spec.opacity,
-    filled = true,
-  }
+  Theme.panel(dst, rect.x, rect.y, rect.w, rect.h, spec.opacity)
   dst[#dst + 1] = {
     type = lvgl.RECTANGLE,
     x = rect.x,
@@ -132,7 +123,7 @@ function Components.label(dst, spec)
     w = spec.w,
     align = spec.align or LEFT,
     font = spec.font,
-    color = spec.color or COLOR_THEME_PRIMARY1,
+    color = spec.color or Theme.PRIMARY1,
     text = spec.text,
     visible = spec.visible,
   }
@@ -149,7 +140,7 @@ function Components.bar(dst, rect, y, spec)
     y = y,
     w = w,
     h = h,
-    color = COLOR_THEME_DISABLED,
+    color = Theme.OFF,
     opacity = TRACK_OPACITY,
     filled = true,
     rounded = r,
@@ -248,7 +239,7 @@ function Components.headerRow(dst, rect, y, m, spec)
       x = antLeft,
       y = y,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = "Ant",
       visible = Display.isNotMismatch,
     })
@@ -276,7 +267,7 @@ function Components.headerRow(dst, rect, y, m, spec)
       x = nameX,
       y = y,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = brand,
       visible = nameHides and Display.isNotMismatch or nil,
     })
@@ -285,7 +276,7 @@ function Components.headerRow(dst, rect, y, m, spec)
     x = textX,
     y = y,
     font = SMLSIZE,
-    color = COLOR_THEME_PRIMARY1,
+    color = Theme.PRIMARY1,
     text = spec.detail and Display.rfDetailText or Display.rfModeText,
     visible = Display.isNotMismatch,
   })
@@ -293,7 +284,7 @@ function Components.headerRow(dst, rect, y, m, spec)
     x = bannerX,
     y = y,
     font = BOLD,
-    color = COLOR_THEME_WARNING,
+    color = Theme.WARNING,
     text = banner,
     visible = Display.isMismatch,
   })
@@ -318,7 +309,7 @@ function Components.hero(dst, rect, y, m, spec)
     x = rect.x + Components.textWidth("100", spec.font) + m.pad,
     y = y + drop,
     font = SMLSIZE,
-    color = COLOR_THEME_SECONDARY1,
+    color = Theme.SUB,
     text = "LQ %",
   })
   if spec.right then
@@ -341,7 +332,7 @@ function Components.valueRow(dst, rect, y, m, spec)
     x = rect.x,
     y = y,
     font = SMLSIZE,
-    color = COLOR_THEME_SECONDARY1,
+    color = Theme.SUB,
     text = spec.caption,
   })
   Components.label(dst, {
@@ -350,7 +341,7 @@ function Components.valueRow(dst, rect, y, m, spec)
     w = rect.w,
     align = RIGHT,
     font = SMLSIZE,
-    color = spec.color or COLOR_THEME_PRIMARY1,
+    color = spec.color or Theme.PRIMARY1,
     text = spec.text,
   })
   return y + m.sml
@@ -407,14 +398,14 @@ function Components.grid(dst, rect, y, m, rows)
         x = cx,
         y = y,
         font = SMLSIZE,
-        color = COLOR_THEME_SECONDARY1,
+        color = Theme.SUB,
         text = cell.caption,
       })
       Components.label(dst, {
         x = cx + cols[j].caption + m.pad,
         y = y,
         font = SMLSIZE,
-        color = COLOR_THEME_PRIMARY1,
+        color = Theme.PRIMARY1,
         text = cell.text,
       })
     end
@@ -652,7 +643,7 @@ function Components.compactTier(w, h, opa, m, spec)
       x = textX,
       y = y + drop,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = brand,
     })
     textX = textX + Components.textWidth(brand, SMLSIZE) + gap
@@ -662,7 +653,7 @@ function Components.compactTier(w, h, opa, m, spec)
       x = textX,
       y = y + drop,
       font = SMLSIZE,
-      color = COLOR_THEME_SECONDARY1,
+      color = Theme.SUB,
       text = Display.rfDetailText,
       visible = Display.isNotMismatch,
     })

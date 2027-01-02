@@ -6,11 +6,17 @@ local zone, options, crsf, CRSFSession, PresetsStorage = ...
 
 local VTXAdmin = loadScript("/SCRIPTS/ELRS/vtx/admin.lua")(crsf, CRSFSession, PresetsStorage)
 
+-- selene: allow(undefined_variable)
+if not _elrsThemeSingleton then
+  _elrsThemeSingleton = loadScript("/SCRIPTS/ELRS/ui/lvgl/theme.lua")()
+end
+local Theme = _elrsThemeSingleton
+
 -- ============================================================================
 -- Display components
 -- ============================================================================
 
-local VTXDisplay, WidgetLayout = loadScript("/WIDGETS/ELRSVTXAdmin/ui/display.lua")(VTXAdmin, PresetsStorage)
+local VTXDisplay, WidgetLayout = loadScript("/WIDGETS/ELRSVTXAdmin/ui/display.lua")(VTXAdmin, PresetsStorage, Theme)
 
 -- ============================================================================
 -- Screen detection and UI loading
@@ -33,7 +39,7 @@ end
 
 --- Transparency option 0-5 -> opacity 255-0
 local function bgOpacity(opts)
-  local t = (opts and opts.Transparency) or 2
+  local t = (opts and opts.Transparency) or 0
   return math.max(0, 255 - 51 * t)
 end
 
@@ -44,6 +50,7 @@ local WidgetUI = loadScript(uiPath)({
   bgOpacity = bgOpacity,
   VTXDisplay = VTXDisplay,
   WidgetLayout = WidgetLayout,
+  Theme = Theme,
 })
 
 -- ============================================================================
@@ -59,8 +66,22 @@ function wgt.background()
   VTXAdmin.tick()
 end
 
+local builtRev -- Theme.rev of the zone's layout
+
+local function buildZone()
+  builtRev = Theme.rev
+  WidgetUI.build(wgt.zone, wgt.options)
+end
+
 function wgt.refresh(_event, _touchState)
   wgt.background()
+  if not lvgl.isFullScreen() then
+    Theme.leaveFullScreen(wgt)
+    Theme.poll()
+    if builtRev ~= Theme.rev then
+      buildZone()
+    end
+  end
 end
 
 local FullScreenUI
@@ -68,8 +89,9 @@ local FullScreenUI
 --- Loaded on first use: only one widget is full screen at a time.
 local function buildFullScreen()
   if not FullScreenUI then
-    FullScreenUI = loadScript("/WIDGETS/ELRSVTXAdmin/ui/fullscreen.lua")(VTXAdmin, PresetsStorage)
+    FullScreenUI = loadScript("/WIDGETS/ELRSVTXAdmin/ui/fullscreen.lua")(VTXAdmin, PresetsStorage, Theme)
   end
+  Theme.enterFullScreen(wgt)
   FullScreenUI.build()
 end
 
@@ -81,10 +103,11 @@ function wgt.update(newOptions)
     end
     buildFullScreen()
   else
-    WidgetUI.build(wgt.zone, wgt.options)
+    Theme.leaveFullScreen(wgt)
+    buildZone()
   end
 end
 
-WidgetUI.build(wgt.zone, wgt.options)
+buildZone()
 
 return wgt
